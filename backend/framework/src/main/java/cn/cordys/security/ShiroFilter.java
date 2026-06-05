@@ -85,7 +85,10 @@ public final class ShiroFilter {
     private static void addPublicPathFilters() {
         FILTER_CHAIN_DEFINITION_MAP.put("/display/info", "anon");
         FILTER_CHAIN_DEFINITION_MAP.put("/pic/preview/**", "anon");
-        FILTER_CHAIN_DEFINITION_MAP.put("/attachment/preview/**", "anon");
+        // /attachment/preview/** must NOT be anonymous: it resolves an attachment by id and streams its
+        // bytes (the same getResource() used by the authc-protected /attachment/download/**). Leaving it
+        // anonymous lets anyone read any attachment by id, so it is removed from the anon chain and now
+        // requires authentication via the catch-all rule.
         FILTER_CHAIN_DEFINITION_MAP.put("/ui/display/preview", "anon");
         FILTER_CHAIN_DEFINITION_MAP.put("/ui/display/info", "anon");
         FILTER_CHAIN_DEFINITION_MAP.put("/anonymous/**", "anon");

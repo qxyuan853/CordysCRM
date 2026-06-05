@@ -1,7 +1,9 @@
 package cn.cordys.crm.system.service;
 
 import cn.cordys.common.exception.GenericException;
+import cn.cordys.common.response.result.CrmHttpResultCode;
 import cn.cordys.common.uid.IDGenerator;
+import cn.cordys.context.OrganizationContext;
 import cn.cordys.crm.system.domain.Attachment;
 import cn.cordys.crm.system.dto.request.UploadTransferRequest;
 import cn.cordys.file.engine.DefaultRepositoryDir;
@@ -12,6 +14,7 @@ import cn.cordys.mybatis.BaseMapper;
 import cn.cordys.mybatis.lambda.LambdaQueryWrapper;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.Strings;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -106,6 +109,12 @@ public class AttachmentService {
                         .contentLength(file.length())
                         .contentType(isSvg(file.getName()) ? MediaType.parseMediaType("image/svg+xml") : MediaType.parseMediaType("application/octet-stream"));
             } else {
+                // Enforce that the resolved attachment belongs to the caller's organization. Without this an
+                // authenticated user (or, before /attachment/preview was removed from the anon chain, an
+                // anonymous one) could read any attachment by id across organizations.
+                if (!Strings.CS.equals(attachment.getOrganizationId(), OrganizationContext.getOrganizationId())) {
+                    throw new GenericException(CrmHttpResultCode.FORBIDDEN);
+                }
                 // get attachment from transferred dir
                 request = new FileRequest(DefaultRepositoryDir.getTransferFileDir(attachment.getOrganizationId(), attachment.getResourceId(), attachment.getId()), StorageType.LOCAL.name(), attachment.getName());
                 fileStream = fileCommonService.getFileInputStream(request);

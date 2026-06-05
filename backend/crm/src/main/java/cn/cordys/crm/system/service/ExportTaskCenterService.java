@@ -13,6 +13,7 @@ import cn.cordys.file.engine.FileRequest;
 import cn.cordys.file.engine.StorageType;
 import cn.cordys.mybatis.BaseMapper;
 import cn.cordys.mybatis.lambda.LambdaQueryWrapper;
+import cn.cordys.security.SessionUtils;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.Strings;
@@ -59,7 +60,8 @@ public class ExportTaskCenterService {
      */
     public void cancel(String taskId) {
         ExportTask exportTask = exportTaskMapper.selectByPrimaryKey(taskId);
-        if (exportTask == null) {
+        if (exportTask == null || !Strings.CS.equals(exportTask.getCreateUser(), SessionUtils.getUserId())) {
+            // Only the task owner may cancel it (mirrors the create_user scope of list()).
             throw new GenericException(Translator.get("task_not_found"));
         }
         if (Strings.CI.equals(exportTask.getStatus(), ExportConstants.ExportStatus.SUCCESS.name())) {
@@ -78,7 +80,8 @@ public class ExportTaskCenterService {
      */
     public ResponseEntity<org.springframework.core.io.Resource> download(String taskId) {
         ExportTask exportTask = exportTaskMapper.selectByPrimaryKey(taskId);
-        if (exportTask == null) {
+        if (exportTask == null || !Strings.CS.equals(exportTask.getCreateUser(), SessionUtils.getUserId())) {
+            // Only the task owner may download it (mirrors the create_user scope of list()).
             throw new GenericException(Translator.get("task_not_found"));
         }
         String filePath = getFilePath(exportTask);
